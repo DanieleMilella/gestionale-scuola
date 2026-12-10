@@ -1,5 +1,10 @@
 import express from "express";
-import { getAllStudenti, createStudente } from "./models/studentModel.js";
+import {
+  getAllStudenti,
+  createStudente,
+  deleteStudente,
+  updateEtaStudente,
+} from "./models/studentModel.js";
 
 const app = express();
 const PORT = 3000;
@@ -12,7 +17,6 @@ app.get("/", (req, res) => {
 app.get("/studenti", async (req, res) => {
   try {
     const studenti = await getAllStudenti();
-
     res.json(studenti);
   } catch (error) {
     console.error("Errore nel recupero degli studenti:", error);
@@ -43,6 +47,49 @@ app.post("/studenti", async (req, res) => {
     });
   }
 });
+
+app.put("/studenti/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { eta } = req.body;
+    const studenteAggiornato = await updateEtaStudente(id, eta);
+    if (!studenteAggiornato) {
+      return res.status(404).json({ errore: "Studente non trovato" });
+    }
+    res.status(200).json({
+      messaggio: "Studente aggiornato con successo",
+      studente: studenteAggiornato,
+    });
+  } catch (error) {
+    console.error("Errore nell'aggiornamento dello studente: ", error);
+    res.status(500).json({
+      errore:
+        "Errore interno del server durante l'aggiornamento dello studente",
+    });
+  }
+});
+app.delete("/studenti/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const studenteEliminato = await deleteStudente(id);
+
+    if (!studenteEliminato) {
+      return res.status(404).json({ errore: "Studente non trovato" });
+    }
+
+    res.status(200).json({
+      messaggio: "Studente eliminato con successo",
+      studente: studenteEliminato,
+    });
+  } catch (error) {
+    console.error("Errore nella cancellazione dello studente: ", error);
+    res.status(500).json({
+      errore:
+        "Errore interno del server durante la cancellazione dello studente",
+    });
+  }
+});
+
 app.listen(PORT, () => {
   console.log(`Server in ascolto su http://localhost:${PORT}`);
 });

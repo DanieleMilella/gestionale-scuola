@@ -43,7 +43,7 @@ export async function createStudente(nome, cognome, email, eta) {
   return result.rows[0];
 }
 
-export async function updateStudente(id, eta) {
+export async function updateEtaStudente(id, eta) {
   const result = await pool.query(
     `UPDATE studenti
          SET eta = $1
