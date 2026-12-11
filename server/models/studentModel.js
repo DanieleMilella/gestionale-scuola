@@ -2,16 +2,11 @@ import pool from "../database.js";
 
 export async function getAllStudenti() {
   const result = await pool.query("SELECT * FROM studenti ORDER BY id");
-
   return result.rows;
 }
 
 export async function getStudenteById(id) {
   const result = await pool.query("SELECT * FROM studenti WHERE id = $1", [id]);
-
-  if (result.rows.length === 0) {
-    throw new Error(`Studente con ID ${id} non trovato`);
-  }
   return result.rows[0];
 }
 
@@ -22,13 +17,13 @@ export async function getStudenteByEmail(email) {
   return result.rows[0];
 }
 
-export async function getStudentiOrdinatiPerEta() {
+export async function getStudentiOrdinatiPerEtaCrescente() {
   const result = await pool.query("SELECT * FROM studenti ORDER BY eta ASC");
   return result.rows;
 }
 
-export async function getStudentiMaggiorenni() {
-  const result = await pool.query("SELECT * FROM studenti WHERE eta >=18");
+export async function getStudentiOrdinatiPerEtaDecrescente() {
+  const result = await pool.query("SELECT * FROM studenti ORDER BY eta DESC");
   return result.rows;
 }
 
@@ -43,15 +38,14 @@ export async function createStudente(nome, cognome, email, eta) {
   return result.rows[0];
 }
 
-export async function updateEtaStudente(id, eta) {
+export async function updateStudente(id, nome, cognome, email, eta) {
   const result = await pool.query(
     `UPDATE studenti
-         SET eta = $1
-         WHERE id = $2
+         SET nome = $1, cognome = $2, email = $3, eta = $4
+         WHERE id = $5
          RETURNING *`,
-    [eta, id],
+    [nome, cognome, email, eta, id],
   );
-
   return result.rows[0];
 }
 

@@ -3,7 +3,11 @@ import {
   getAllStudenti,
   createStudente,
   deleteStudente,
-  updateEtaStudente,
+  updateStudente,
+  getStudenteById,
+  getStudenteByEmail,
+  getStudentiOrdinatiPerEtaCrescente,
+  getStudentiOrdinatiPerEtaDecrescente,
 } from "./models/studentModel.js";
 
 const app = express();
@@ -14,6 +18,7 @@ app.get("/", (req, res) => {
   res.send("Ciao, il server di Daniele è attivo!");
 });
 
+//get all studenti
 app.get("/studenti", async (req, res) => {
   try {
     const studenti = await getAllStudenti();
@@ -27,6 +32,74 @@ app.get("/studenti", async (req, res) => {
   }
 });
 
+//get studenti eta crescente
+app.get("/studenti/lista/eta-crescente", async (req, res) => {
+  try {
+    const studenti = await getStudentiOrdinatiPerEtaCrescente();
+    res.json(studenti);
+  } catch (error) {
+    console.error(
+      "Errore nel recupero degli studenti ordinati per età:",
+      error,
+    );
+    res.status(500).json({
+      errore: "Errore durante il recupero degli studenti ordinati per età",
+    });
+  }
+});
+
+//get studenti eta decrescente
+app.get("/studenti/lista/eta-decrescente", async (req, res) => {
+  try {
+    const studenti = await getStudentiOrdinatiPerEtaDecrescente();
+    res.json(studenti);
+  } catch (error) {
+    console.error(
+      "Errore nel recupero degli studenti ordinati per età (decrescente):",
+      error,
+    );
+    res.status(500).json({
+      errore:
+        "Errore durante il recupero degli studenti ordinati per età (decrescente)",
+    });
+  }
+});
+
+//get studente by id
+app.get("/studenti/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+    const studente = await getStudenteById(id);
+    if (!studente) {
+      return res.status(404).json({ errore: "Studente non trovato" });
+    }
+    res.json(studente);
+  } catch (error) {
+    console.error("Errore nel recupero dello studente:", error);
+    res.status(500).json({
+      errore: "Errore durante il recupero dello studente",
+    });
+  }
+});
+
+//get studente by email
+app.get("/studenti/email/:email", async (req, res) => {
+  try {
+    const { email } = req.params;
+    const studente = await getStudenteByEmail(email);
+    if (!studente) {
+      return res.status(404).json({ errore: "Studente non trovato" });
+    }
+    res.json(studente);
+  } catch (error) {
+    console.error("Errore nel recupero dello studente:", error);
+    res.status(500).json({
+      errore: "Errore durante il recupero dello studente",
+    });
+  }
+});
+
+//create studente
 app.post("/studenti", async (req, res) => {
   try {
     const { nome, cognome, email, eta } = req.body;
@@ -48,14 +121,28 @@ app.post("/studenti", async (req, res) => {
   }
 });
 
+//update studente
 app.put("/studenti/:id", async (req, res) => {
   try {
     const { id } = req.params;
-    const { eta } = req.body;
-    const studenteAggiornato = await updateEtaStudente(id, eta);
+    const { nome, cognome, email, eta } = req.body;
+
+    if (!nome || !cognome || !email || !eta || eta === undefined) {
+      return res.status(400).json({ errore: "Tutti i campi sono obbligatori" });
+    }
+
+    const studenteAggiornato = await updateStudente(
+      id,
+      nome,
+      cognome,
+      email,
+      eta,
+    );
+
     if (!studenteAggiornato) {
       return res.status(404).json({ errore: "Studente non trovato" });
     }
+
     res.status(200).json({
       messaggio: "Studente aggiornato con successo",
       studente: studenteAggiornato,
@@ -68,6 +155,8 @@ app.put("/studenti/:id", async (req, res) => {
     });
   }
 });
+
+//delete studente
 app.delete("/studenti/:id", async (req, res) => {
   try {
     const { id } = req.params;
