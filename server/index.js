@@ -9,10 +9,13 @@ import {
   getStudentiOrdinatiPerEtaCrescente,
   getStudentiOrdinatiPerEtaDecrescente,
 } from "./models/studentModel.js";
+import cors from "cors";
 
+const CORS_ORIGIN = process.env.CORS_ORIGIN;
 const app = express();
 const PORT = 3000;
 app.use(express.json());
+app.use(cors({ origin: CORS_ORIGIN }));
 
 app.get("/", (req, res) => {
   res.send("Ciao, il server di Daniele è attivo!");
