@@ -1,5 +1,8 @@
 # Gestionale Studenti — Full-Stack Web App
 
+> **Vuoi provare l'applicazione dal vivo?**  
+> L'accesso alla piattaforma in produzione è protetto da autenticazione. Se desideri testare il gestionale, scrivimi un'email a **[danielemilella04@gmail.com](mailto:danielemilella04@gmail.com)** presentandoti brevemente e richiedendo un account di prova: entro **1-2 giorni** provvederò a creare e inviarti delle credenziali temporanee attive per un breve periodo.
+
 Applicazione web full-stack per la gestione anagrafica degli studenti, dotata di autenticazione con JSON Web Token (JWT), controllo degli accessi e database relazionale PostgreSQL. Il progetto è strutturato in un unico repository con backend Node.js/Express (predisposto per il deploy serverless su Vercel) e frontend React + TypeScript + Vite.
 
 ---
