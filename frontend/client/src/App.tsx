@@ -1,28 +1,81 @@
 import { useCallback, useEffect, useState, type SubmitEvent } from "react";
 import { EditStudentModal } from "./components/edit-student-modal";
+import { LoginForm } from "./components/login-form";
 import { CreateStudentForm } from "./components/create-student-form";
+import { UsersModal } from "./components/users-modal";
 import {
   createStudenteApi,
   deleteStudenteApi,
+  fetchCurrentUserApi,
   fetchStudenteByEmail,
   fetchStudenteById,
   fetchStudenti,
+  loginApi,
+  setAuthToken,
+  setOnUnauthorized,
   updateStudenteApi,
 } from "./services/studentApi";
+import type { Utente } from "./types/auth";
 import type { OrdineEta, Studente, StudenteInput } from "./types/student";
 
+const TOKEN_STORAGE_KEY = "gestionale_jwt";
+
 export function App() {
+  const [currentUser, setCurrentUser] = useState<Utente | null>(null);
+  const [authChecking, setAuthChecking] = useState(true);
+  const [usersModalOpen, setUsersModalOpen] = useState(false);
+
   const [studenti, setStudenti] = useState<Studente[]>([]);
   const [ordine, setOrdine] = useState<OrdineEta>("default");
   const [ricerca, setRicerca] = useState("");
   const [ricercaAttiva, setRicercaAttiva] = useState(false);
 
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
   const [errore, setErrore] = useState<string | null>(null);
   const [messaggio, setMessaggio] = useState<string | null>(null);
   const [studenteInModifica, setStudenteInModifica] = useState<Studente | null>(
     null,
   );
+
+  const handleLogout = useCallback(() => {
+    localStorage.removeItem(TOKEN_STORAGE_KEY);
+    setAuthToken(null);
+    setCurrentUser(null);
+    setUsersModalOpen(false);
+    setStudenti([]);
+    setMessaggio(null);
+    setErrore(null);
+  }, []);
+
+  useEffect(() => {
+    setOnUnauthorized(handleLogout);
+    return () => setOnUnauthorized(null);
+  }, [handleLogout]);
+
+  // Ripristino sessione al caricamento della pagina
+  useEffect(() => {
+    async function checkSession() {
+      const savedToken = localStorage.getItem(TOKEN_STORAGE_KEY);
+      if (!savedToken) {
+        setAuthChecking(false);
+        return;
+      }
+
+      try {
+        setAuthToken(savedToken);
+        const { utente } = await fetchCurrentUserApi();
+        setCurrentUser(utente);
+      } catch {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        setAuthToken(null);
+        setCurrentUser(null);
+      } finally {
+        setAuthChecking(false);
+      }
+    }
+
+    checkSession();
+  }, []);
 
   const caricaLista = useCallback(async (ordineSelezionato: OrdineEta) => {
     try {
@@ -41,8 +94,19 @@ export function App() {
   }, []);
 
   useEffect(() => {
-    caricaLista(ordine);
-  }, [ordine, caricaLista]);
+    if (currentUser) {
+      caricaLista(ordine);
+    }
+  }, [currentUser, ordine, caricaLista]);
+
+  async function handleLogin(email: string, password: string) {
+    const { token, utente } = await loginApi(email, password);
+    localStorage.setItem(TOKEN_STORAGE_KEY, token);
+    setAuthToken(token);
+    setCurrentUser(utente);
+    setMessaggio(null);
+    setErrore(null);
+  }
 
   async function handleRicerca(e: SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -124,16 +188,55 @@ export function App() {
     }
   }
 
+  if (authChecking) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-slate-100 text-sm text-slate-600">
+        Verifica sessione in corso...
+      </div>
+    );
+  }
+
+  if (!currentUser) {
+    return <LoginForm onLogin={handleLogin} />;
+  }
+
+  const puoGestireUtenti =
+    currentUser.ruolo === "superadmin" || currentUser.ruolo === "admin";
+
   return (
     <div className="min-h-screen bg-slate-100 py-8 text-slate-900">
       <div className="mx-auto max-w-5xl space-y-6 px-4">
-        <header>
-          <h1 className="text-2xl font-bold text-slate-900 text-center">
-            Gestionale Studenti
-          </h1>
-          <p className="text-sm text-slate-600 text-center">
-            Gestione anagrafica collegata alle API buildate in Express.
-          </p>
+        <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h1 className="text-2xl font-bold text-slate-900">
+              Gestionale Studenti
+            </h1>
+            <p className="text-sm text-slate-600">
+              Connesso come <strong>{currentUser.nome} {currentUser.cognome}</strong>{" "}
+              <span className="rounded bg-slate-200 px-1.5 py-0.5 text-xs font-medium uppercase text-slate-800">
+                {currentUser.ruolo}
+              </span>
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2">
+            {puoGestireUtenti && (
+              <button
+                type="button"
+                onClick={() => setUsersModalOpen(true)}
+                className="rounded-lg bg-slate-800 px-4 py-2 text-sm font-medium text-white hover:bg-slate-900"
+              >
+                Gestisci utenti
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleLogout}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            >
+              Esci
+            </button>
+          </div>
         </header>
 
         <CreateStudentForm onCreate={handleCreate} />
@@ -288,6 +391,14 @@ export function App() {
         onClose={() => setStudenteInModifica(null)}
         onSave={handleUpdate}
       />
+
+      {puoGestireUtenti && (
+        <UsersModal
+          open={usersModalOpen}
+          currentUser={currentUser}
+          onClose={() => setUsersModalOpen(false)}
+        />
+      )}
     </div>
   );
 }
